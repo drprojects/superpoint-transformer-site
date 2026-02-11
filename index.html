@@ -1,0 +1,456 @@
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Efficient 3D Semantic Segmentation with Superpoint Transformer</title>
+    <meta name="description" content="Efficient 3D Semantic Segmentation with Superpoint Transformer.">
+    <meta name="referrer" content="no-referrer-when-downgrade">
+    <meta name="robots" content="all">
+    <meta content="en_EN" property="og:locale">
+    <meta content="website" property="og:type">
+    <meta content="Superpoint Transformer" property="og:title">
+    <meta content="Lighter Yet Stronger Point Transformer" property="og:description">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@your_twitter_id">
+    <meta name="twitter:description" content="Efficient 3D Semantic Segmentation with Superpoint Transformer">
+    <meta name="twitter:image:src" content="assets/figures/teaser.png">
+
+    <link rel="stylesheet" type="text/css" media="all" href="assets/stylesheets/main_free.css" />
+    <link rel="stylesheet" type="text/css" media="all" href="clarity/clarity.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.1/styles/foundation.min.css">
+    <link href="assets/fontawesome-free-6.6.0-web/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/img-comparison-slider@8/dist/styles.css"/>
+
+    <!-- <link rel="stylesheet" href="./assets/stylesheets/bulma.min.css"> -->
+    <!-- =========== JS =========== -->
+    <script src="./assets/scripts/jquery.min.js"></script>
+    <script src="./assets/scripts/jquery.event.move.min.js"></script>
+    <script src="./assets/scripts/slick.min.js"></script>
+
+    <style>
+        .no-break {
+            white-space: nowrap;
+        }
+        .logo-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            column-gap: 5%;     /* gap between logo items in % */
+            margin-top: 5%;     /* responsive top margin */
+            width: 100%;
+        }
+
+        .logo-item {
+            flex: 0 0 20%;       /* each item is 20% of the row width */
+            display: flex;
+            align-items: center;
+            gap: 4%;             /* space between superscript and logo */
+        }
+
+        .logo-item img {
+            width: 100%;         /* fill the logo-item */
+            height: auto;        /* keep aspect ratio */
+            display: block;
+        }
+
+
+
+        /* thumbnail bar */
+        .thumbs{
+        margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap
+        }
+        .thumb{
+        position:relative;
+        border:2px solid #ccc;
+        border-radius:4px;
+        overflow:hidden;
+        cursor:pointer;
+        transition:.2s;
+        }
+        .thumb.active{border-color:#ff6600;opacity:1}
+        .thumb:hover  img{opacity:1}
+
+        .thumb img{
+        width:110px;height:70px;object-fit:cover;display:block;
+        transition:.2s;
+        }
+
+        .thumb .cap{
+        position:absolute;left:0;right:0;bottom:0;
+        background:rgba(0,0,0,.55);
+        color:#fff;font-size:.7rem;line-height:1.3;
+        text-align:center;padding:2px 0;
+        pointer-events:none;
+        }
+        /* When screen width < 900px → switch to 1 column */
+        @media (max-width: 900px) {
+        .columns-2 {
+          flex-direction: column;
+        }
+        .columns-2 img {
+          width: 100%;
+          height: auto;
+        }
+        }
+    </style>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/img-comparison-slider@8/dist/index.js"></script>
+    <script src="assets/scripts/navbar.js"></script>  <!-- Comment to remove table of content. -->
+    <script type="text/x-mathjax-config">
+        MathJax.Hub.Config({
+            "HTML-CSS": {
+              scale: 95,
+              fonts: ["Gyre-Pagella"],
+              imageFont: null,
+              undefinedFamily: "'Arial Unicode MS', cmbright"
+            },
+            tex2jax: {
+                inlineMath: [ ['$','$'], ["\\(","\\)"] ],
+                processEscapes: true
+              }
+          });
+    </script>
+    <script type="text/javascript"
+    src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML">
+    </script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+</head>
+
+<body>
+    <!-- Title Page -->
+    <!-- Dark Theme Example: Change the background colour dark and change the following div "blog-title" into "blog-title white". -->
+    <div class="container blog extra-extra-large" id="first-content" style="background-color: #e4e4e4;">
+        <!-- If you don't have a project cover: Change "blog-title" into "blog-title no-cover"  -->
+        <div class="blog-title no-cover">
+            <div class="blog-intro">
+                <div>
+                    <h1 class="title" style="text-align: center;"><b>Efficient 3D Semantic Segmentation with Superpoint Transformer</b></h1>
+                    <br>
+                    <p class="author" style="text-align: center;">
+                        <span class="no-break"><a href="https://drprojects.github.io">Damien Robert</a> <sup>1,2</sup>,</span>
+                        <span class="no-break"><a href="https://www.umr-lastig.fr/bruno-vallet">Bruno Vallet</a> <sup>1</sup>,</span>
+                        <span class="no-break"><a href="https://loiclandrieu.com">Loic Landrieu</a> <sup>1</sup>,</span>
+                    </p>
+
+                    <div class="logo-row">
+                    <div class="logo-item">
+                        <sup>1</sup>
+                        <img src="assets/figures/ign.png" alt="IGN" style="width: 70%">
+                    </div>
+
+                    <div class="logo-item">
+                        <sup>2</sup>
+                        <img src="assets/figures/engie.png" alt="ENGIE" style="width: 70%">
+                    </div>
+
+                    <div class="logo-item">
+                        <sup>3</sup>
+                        <img src="assets/figures/insa.png" alt="INSA" style="width: 70%">
+                    </div>
+
+                    <div class="logo-item">
+                        <sup>4</sup>
+                        <img src="assets/figures/enpc.png" alt="ENPC" style="width: 70%">
+                    </div>
+
+                    </div>
+                    <br>
+                    <!-- Using FontAwesome Free -->
+                    <div class="info" style="text-align: center;">
+                        <div>
+                            <a href="https://arxiv.org/abs/2306.08045" class="button icon" style="background-color: rgba(255, 255, 255, 0.5)"> Paper <i class="fa-regular fa-file-lines"></i></a> &nbsp;&nbsp;
+                            <a href="https://github.com/drprojects/superpoint_transformer" class="button icon" style="background-color: rgba(255, 255, 255, 0.5)">Code <i class="fab fa-github"></i></a>
+                            <a href="https://www.youtube.com/watch?v=2qKhpQs9gJw" class="button icon" style="background-color: rgba(255, 255, 255, 0.5)">Tutorial <i class="fa-solid fa-chalkboard-user"></i></a>
+                        </div>
+                    </div>
+                    <br>
+                    <div class="info" style="text-align: center;">
+                        <h2 class="title" style="text-align: center;"><b>ICCV'23</b></h2>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="container blog main first" id="blog-main">
+        <h1 >
+            Abstract
+        </h1>
+        <p class="abstract" style="text-align: justify;">
+            We introduce a novel <b>superpoint-based transformer</b> 🤖 architecture for
+            efficient ⚡ semantic segmentation of large-scale 3D scenes. Our method incorporates
+            a fast algorithm to partition point clouds into a
+            <b>hierarchical superpoint structure 🧩</b>,
+            which makes our preprocessing <b>7× faster</b> than existing superpoint-based
+            approaches. Additionally, we leverage a self-attention mechanism to capture the
+            relationships between superpoints at multiple scales, leading to <b>state-of-the-art
+            performance</b> on three challenging benchmark datasets: S3DIS (76.0% mIoU 6-fold),
+            KITTI360 (63.5% on Val), and DALES (79.6%). With only <b>212k parameters 🦋</b>,
+            our approach is up to <b>200 times more compact</b> than other state-of-the-art models
+            while maintaining similar performance. Furthermore, our model can be trained on a
+            <b>single GPU in 3 hours ⚡</b> for a fold of the S3DIS dataset, which is
+            <b>7× to 70× fewer GPU-hours</b> than the best-performing methods.
+            Our code and models are accessible on
+            <a href="https://github.com/drprojects/superpoint_transformer">GitHub</a>.
+        </p>
+    </div>
+
+    <div class="container blog main gray-linear">
+        <img src="assets/figures/teaser.png" style="width: 70%;">
+        <p class="caption" style="text-align: center;">
+            Superpoint Transformer reasons on geometry-guided partitions
+            of the scene, achieving SOTA task performance with orders of
+            magnitude less compute and memory than existing 3D backbones.
+        </p>
+    </div>
+
+    <div class="container blog main">
+        <h1>Motivation 🤔 </h1>
+        <p class="text" style="text-align: justify;">
+            This project aims at fusing the best of two worlds:
+        </p>
+        <div class="table-wrapper">
+            <table>
+                <thead class="center">
+                    <tr>
+                        <th>
+                            <b>Transformer-based models 🤖<br>(
+                            <a href="https://arxiv.org/abs/2012.09164">Point Transformer</a>,
+                            <a href="https://arxiv.org/abs/2203.14508">Stratified Transformer</a>,
+                            ...)
+                            </b>
+                        </th>
+                        <th>
+                            <b>Superpoint-based models 🧩<br>(
+                            <a href="https://arxiv.org/abs/1711.09869">SPG</a>,
+                            <a href="https://arxiv.org/abs/1904.02113">SSP+SPG</a>,
+                            ...)
+                            </b>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="left">
+                    <tr>
+                        <td>
+                            ✅ Expressivity<br>
+                            ✅ Capture long-range interactions<br>
+                            ❌ Compute effort guided by point sampling<br>
+                            ❌ Loads of parameters<br>
+                            ❌ Long training<br>
+                        </td>
+                        <td>
+                            ✅ Reduced problem complexity<br>
+                            ✅ Geometry-guided compute effort allocation<br>
+                            ✅ Fast training<br>
+                            ✅ Lightweight model<br>
+                            ❌ Long preprocessing time<br>
+                            ❌ GNN's expressivity and long-range interactions<br>
+                            ❌ No hierarchical reasoning<br>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="text" style="text-align: justify;">
+            To this end, we introduce:
+        </p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead class="center">
+                    <tr>
+                        <th>
+                            <b>Superpoint Transformer 🧩🤖</b>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="left">
+                    <tr>
+                        <td>
+                            ✅ Much smaller problem complexity<br>
+                            ✅ Geometry-guided compute effort allocation<br>
+                            ✅ Fast training<br>
+                            ✅ Lightweight model<br>
+                            ❌ ➡ ✅ Fast parallelized preprocessing<br>
+                            ❌ ➡ ✅ Transformer’s expressivity and long-range interactions<br>
+                            ❌ ➡ ✅ Multi-scale reasoning on a hierarchical partition 🧩<br>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="text" style="text-align: justify;">
+            The changes introduced in this work allow Superpoint Transformer
+            (SPT) to match—or surpass—SOTA models with
+            <b>much fewer parameters</b> and in a
+            <b>fraction of their training and inference time</b>.
+            Here are some SPT-facts:
+        </p>
+
+        <div class="table-wrapper">
+            <table>
+                <tbody class="left">
+                    <tr>
+                        <td>
+                           📊 <b>SOTA on S3DIS 6-Fold</b> (76.0 mIoU)
+                            <br>
+                            📊 <b>SOTA on KITTI-360 Val</b> (63.5 mIoU)
+                            <br>
+                            📊 <b>Near SOTA on DALES</b> (79.6 mIoU)
+                            <br>
+                            🦋 <b>212k parameters</b> (<a href="https://github.com/guochengqian/PointNeXt">PointNeXt</a> ÷ 200, <a href="https://github.com/dvlab-research/Stratified-Transformer">Stratified Transformer</a> ÷ 40)
+                            <br>
+                            ⚡ S3DIS training in <b>3 GPU-hours</b> (<a href="https://github.com/guochengqian/PointNeXt">PointNeXt</a> ÷ 7, <a href="https://github.com/dvlab-research/Stratified-Transformer">Stratified Transformer</a> ÷ 70)
+                            <br>
+                            ⚡ <b>Preprocessing x7 faster than <a href="https://arxiv.org/abs/1711.09869">SPG</a></b>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="container blog main">
+        <h1>Intuition 💡 </h1>
+        <p class="text" style="text-align: justify;">
+            This work builds on the idea that semantic parsing can
+            largely be accelerated by reasoning on superpoints
+            (i.e., geometrically homogeneous pieces of the scene).
+            This idea was previously explored in
+            <a href="https://arxiv.org/abs/1711.09869">Superpoint Graph</a>,
+            which Superpoint Transformer largely improves upon.
+            <br><br>
+            The below interactive visualization will help you get a sense of
+            what our hierarchical partition structure looks like.
+        </p>
+    </div>
+
+    <div class="container blog large gray-linear">
+        <iframe
+            id="plotly-frame"
+            src="assets/figures/dales_val_power_line.html"
+            style="width:100%; border:none; overflow:hidden;">
+        </iframe>
+        <p class="caption" style="text-align: center;">
+            Sample scene from the <a href="https://arxiv.org/abs/2004.11985">DALES</a> dataset.
+            <code>Position RGB</code> colors the points based on their 3D position.
+            <code>Labels</code> shows semantic labels.
+            <code>Predictions</code> shows model predictions.
+            <code>Features 3D</code> shows the point features used for superpoint partitioning.
+            <code>Level 1</code> and <code>Level 2</code> show the superpoint partitions and graphs.
+        </p>
+    </div>
+
+    <div class="container blog main">
+        <p class="text" style="text-align: justify;">
+            Our model extends <a href="https://arxiv.org/abs/1711.09869">SPG</a>
+            with the following ideas.
+            <a href="https://arxiv.org/abs/1905.02316"><b>Parallelized partition</b></a>
+            algorithm to accelerate preprocessing.
+            <b>Hierarchical partition</b> for multiscale reasoning.
+            <b>Attention-based reasoning</b> on the graphs of adjacent superpoints.
+        </p>
+    </div>
+
+    <div class="container blog main gray-linear">
+        <img src="assets/figures/architecture.png" alt="SPT architecture" style="width: 80%">
+        <p class="caption" style="text-align: center;">
+            Architecture of our Superpoint Transformer pipeline.
+            Note that for training and metrics, we only need to classify
+            <i>superpoints</i>, circumventing full-resolution operations.
+        </p>
+    </div>
+
+    <div class="container blog main">
+        <h1>Results 📊 </h1>
+    </div>
+
+    <div class="container blog main gray-linear">
+        <img src="assets/figures/size_vs_perf.png" alt="Model seize vs performance" style="width: 70%">
+        <p class="caption" style="text-align: center;">
+            Model size vs performance of 3D semantic segmentation methods on S3DIS 6-Fold.
+            We observe that small, tailored models can offer a more flexible
+            and sustainable alternative to large, generic models for 3D
+            learning.
+        </p>
+    </div>
+
+    <div class="container blog main">
+        <p class="text" style="text-align: justify;">
+            With training times of a few hours on a single GPU, SPT
+            allows practitioners to easily customize the models to their specific needs,
+            enhancing the overall usability and accessibility of 3D learning.
+        </p>
+    </div>
+
+    <div class="container blog main">
+        <h1>Citation 💬</h1>
+        <pre><code class="plaintext">
+@inproceedings{robert2023spt,
+    title={{Efficient 3D Semantic Segmentation with Superpoint Transformer}},
+    author={Robert, Damien and Raguet, Hugo and Landrieu, Loic},
+    booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision},
+    year={2023},
+}
+        </code></pre>
+    </div>
+
+    <div class="container blog main">
+        <h1>Acknowledgments 🙏</h1>
+         <p class="text">
+            This work was funded by 
+             <a href="https://www.engie.com/en/innovation-transition-energetique/centres-de-recherche/crigen">ENGIE Lab CRIGEN</a>
+             and carried out in the
+             <a href="https://www.umr-lastig.fr">LASTIG</a>
+             research unit of
+             <a href="https://www.univ-gustave-eiffel.fr">Univ. Gustave Eiffel</a>.
+             It was supported by ANR project READY3D ANR-19-CE23-0007, and was
+             granted access to the HPC resources of IDRIS under the allocation AD011013388R1 made by GENCI.
+        <br><br>
+            We thank
+            <a href="https://www.umr-lastig.fr/bruno-vallet">Bruno Vallet</a>,
+            <a href="https://romainloiseau.github.io/">Romain Loiseau</a>, and
+            <a href="https://www.umr-lastig.fr/ewelina-rupnik/">Ewelina Rupnik</a>
+            for inspiring discussions and valuable feedback.
+        </p>
+    </div>
+
+    <!-- Footer Page -->
+    <footer>
+        <div class="container">
+            <p>
+                The style of the website is based on the <a href="https://shikun.io/projects/clarity">Clarity Template</a>.
+            </p>
+        </div>    
+    </footer>
+
+    <script type="importmap">
+        {
+        "imports": {
+          "three": "./assets/scripts/three.module.js"
+        }
+        }
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.1/highlight.min.js"></script>
+    <script>hljs.initHighlightingOnLoad();</script>
+    <script src="clarity/clarity.js"></script>
+    <script src="assets/scripts/main.js"></script>
+    <script>
+        window.addEventListener("message", function (event) {
+        if (event.data?.type === "iframe-height") {
+        const iframe = document.getElementById("plotly-frame");
+        iframe.style.height = event.data.height + "px";
+        }
+        });
+    </script>
+
+</body>
+
+</html>
